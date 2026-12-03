@@ -445,9 +445,29 @@ dialog:focus-visible, .dlg-cerrar:focus-visible, .ampliar:focus-visible {
 .soc-voto { font-family: "Oswald", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--bone); background: var(--blood); border: 2px solid var(--bone); box-shadow: 4px 4px 0 #000; padding: 10px 16px; cursor: pointer; }
 .soc-voto:disabled { opacity: .6; cursor: default; }
 .soc-odio { background: #2a2a33; }
+.banner-finde { margin: 0 16px 8px; padding: 12px 16px; background: var(--blood); border: 2px solid var(--bone); box-shadow: 5px 5px 0 #000; color: var(--bone); font-family: "Oswald", sans-serif; text-transform: uppercase; letter-spacing: .06em; font-size: 16px; text-align: center; }
+.banner-finde[hidden] { display: none; }
+.banner-finde small { display: block; margin-top: 6px; font-size: 12px; color: var(--mute); letter-spacing: .04em; }
+.sg-anuncio { position: relative; background: #e3001b; color: #fff; overflow: hidden; border-radius: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.5); margin: 0 16px 18px; }
+.sg-etiqueta { position: absolute; top: 6px; right: 8px; z-index: 2; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; background: rgba(0,0,0,.45); padding: 2px 6px; border-radius: 3px; font-family: Arial, sans-serif; }
+.sg-cuerpo { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 220px; font-family: Arial, Helvetica, sans-serif; }
+.sg-texto { padding: 22px 20px; }
+.sg-marca { font-family: Impact, "Arial Black", sans-serif; font-size: 40px; line-height: 1; text-transform: uppercase; letter-spacing: -.01em; margin: 0 0 8px; }
+.sg-titular { font-size: 22px; font-weight: 900; text-transform: uppercase; line-height: 1.1; margin: 0 0 10px; }
+.sg-detalle { font-size: 14px; margin: 0 0 14px; }
+.sg-boton { display: inline-block; background: #fff; color: #e3001b; padding: 10px 18px; font-weight: 900; font-size: 15px; text-transform: uppercase; text-decoration: none; border-radius: 3px; animation: sg-titilar 1s steps(2, start) infinite; }
+@keyframes sg-titilar { to { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .sg-boton { animation: none; } }
+.sg-foto { height: 100%; min-height: 220px; background: #5a0d0d center / cover no-repeat; }
+@media (max-width: 520px) { .sg-cuerpo { grid-template-columns: 1fr; } .sg-foto { min-height: 180px; order: -1; } .sg-marca { font-size: 34px; } }
 </style>
 </head>
 <body>
+
+<div class="banner-finde" id="banner-finde" hidden>
+  Es el fin de semana, ¿estás listo para prenderte fuego? Tocá «La suerte es loca»
+  <small>(es el botón que está ahí abajo, no te lo dice porque se cree que es publicista)</small>
+</div>
 
 <header>
   <h1 class="marquee">Las películas que me queman el bocho</h1>
@@ -466,6 +486,7 @@ dialog:focus-visible, .dlg-cerrar:focus-visible, .ampliar:focus-visible {
   <div class="pasarela"><div class="pista" id="pista"></div></div>
   <div class="portada-sel" id="portada-sel" hidden></div>
 </section>
+
 
 <div class="controls" role="search">
   <div class="field-search">
@@ -498,6 +519,19 @@ dialog:focus-visible, .dlg-cerrar:focus-visible, .ampliar:focus-visible {
   <h2 id="rk-titulo">Ranking de amo y odio</h2>
   <ol class="rk-lista" id="ranking-lista"></ol>
 </section>
+
+<aside class="sg-anuncio" aria-label="Publicidad">
+  <span class="sg-etiqueta">Publicidad</span>
+  <div class="sg-cuerpo">
+    <div class="sg-foto" style="background-image:url(empanada.jpg)" role="img" aria-label="Empanadas de carne abiertas"></div>
+    <div class="sg-texto">
+      <p class="sg-marca">Sin gusto</p>
+      <p class="sg-titular">38 sabores.<br>Siempre el mismo relleno.</p>
+      <p class="sg-detalle">Pedí una docena y te llegan once.</p>
+      <a class="sg-boton" href="#">Pedilas ya</a>
+    </div>
+  </div>
+</aside>
 
 <footer class="pie">
   <p>Hacé clic en cualquier cinta para reproducirla dentro de la página. Si algún link falla, avisame y lo reemplazo.</p>
@@ -1122,6 +1156,18 @@ $("play").addEventListener("click", () => {
   marcarPausa(false);
   cerrarSeleccion();
 });
+
+/* ===== Banner de fin de semana: viernes 22:00 hasta el domingo a medianoche ===== */
+const bannerFinde = $("banner-finde");
+function esFinDeSemana(ahora) {
+  const dia = ahora.getDay();   /* 0 domingo, 5 viernes, 6 sábado */
+  return (dia === 5 && ahora.getHours() >= 22) || dia === 6 || dia === 0;
+}
+function actualizarBanner() {
+  bannerFinde.hidden = !esFinDeSemana(new Date());
+}
+actualizarBanner();
+setInterval(actualizarBanner, 60 * 1000);
 
 /* ===== La suerte es loca: la pasarela gira rápido y para en una cinta al azar ===== */
 const botonSuerte = $("suerte");
