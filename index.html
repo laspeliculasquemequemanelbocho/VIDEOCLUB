@@ -441,4 +441,932 @@ dialog:focus-visible, .dlg-cerrar:focus-visible, .ampliar:focus-visible {
 .rk-n { color: var(--blood-hi); white-space: nowrap; }
 .rk-vacio { color: var(--mute); font-family: "Special Elite", monospace; }
 .soc-quedan { margin: 8px 0 0; color: var(--mute); font-family: "Special Elite", monospace; font-size: 14px; }
-.soc-botones { display: flex; flex-wrap: wrap; gap: 10px;
+.soc-botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.soc-voto { font-family: "Oswald", sans-serif; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--bone); background: var(--blood); border: 2px solid var(--bone); box-shadow: 4px 4px 0 #000; padding: 10px 16px; cursor: pointer; }
+.soc-voto:disabled { opacity: .6; cursor: default; }
+.soc-odio { background: #2a2a33; }
+.banner-finde { margin: 0 16px 8px; padding: 12px 16px; background: var(--blood); border: 2px solid var(--bone); box-shadow: 5px 5px 0 #000; color: var(--bone); font-family: "Oswald", sans-serif; text-transform: uppercase; letter-spacing: .06em; font-size: 16px; text-align: center; }
+.banner-finde[hidden] { display: none; }
+.banner-finde small { display: block; margin-top: 6px; font-size: 12px; color: var(--mute); letter-spacing: .04em; }
+.sg-anuncio { position: relative; background: #e3001b; color: #fff; overflow: hidden; border-radius: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.5); margin: 0 16px 18px; }
+.sg-etiqueta { position: absolute; top: 6px; right: 8px; z-index: 2; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; background: rgba(0,0,0,.45); padding: 2px 6px; border-radius: 3px; font-family: Arial, sans-serif; }
+.sg-cuerpo { display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: 220px; font-family: Arial, Helvetica, sans-serif; }
+.sg-texto { padding: 22px 20px; }
+.sg-marca { font-family: Impact, "Arial Black", sans-serif; font-size: 40px; line-height: 1; text-transform: uppercase; letter-spacing: -.01em; margin: 0 0 8px; }
+.sg-titular { font-size: 22px; font-weight: 900; text-transform: uppercase; line-height: 1.1; margin: 0 0 10px; }
+.sg-detalle { font-size: 14px; margin: 0 0 14px; }
+.sg-boton { display: inline-block; background: #fff; color: #e3001b; padding: 10px 18px; font-weight: 900; font-size: 15px; text-transform: uppercase; text-decoration: none; border-radius: 3px; animation: sg-titilar 1s steps(2, start) infinite; }
+@keyframes sg-titilar { to { opacity: .15; } }
+@media (prefers-reduced-motion: reduce) { .sg-boton { animation: none; } }
+.sg-foto { height: 100%; min-height: 220px; background: #5a0d0d center / cover no-repeat; }
+@media (max-width: 520px) { .sg-cuerpo { grid-template-columns: 1fr; } .sg-foto { min-height: 180px; order: -1; } .sg-marca { font-size: 34px; } }
+</style>
+</head>
+<body>
+
+<div class="banner-finde" id="banner-finde" hidden>
+  Es el fin de semana, ¿estás listo para prenderte fuego? Tocá «La suerte es loca»
+  <small>(es el botón que está ahí abajo, no te lo dice porque se cree que es publicista)</small>
+</div>
+
+<header>
+  <h1 class="marquee">Las películas que me queman el bocho</h1>
+  <p class="rec">Cinta sin rebobinar · el catálogo sigue creciendo</p>
+  <button type="button" class="musica" id="musica" aria-pressed="false">♪ Música</button>
+</header>
+
+<section class="pasarela-wrap" aria-label="Pasarela de cintas">
+  <div class="mando">
+    <p class="mando-marca">Video Club</p>
+    <button type="button" class="mando-btn" id="pausa">❚❚ Pausa</button>
+    <button type="button" class="mando-btn" id="play">▶ Play</button>
+    <button type="button" class="mando-btn" id="suerte">La suerte es loca</button>
+    <p class="mando-estado" id="estado-cinta" aria-live="polite">Play</p>
+  </div>
+  <div class="pasarela"><div class="pista" id="pista"></div></div>
+  <div class="portada-sel" id="portada-sel" hidden></div>
+</section>
+
+
+<div class="controls" role="search">
+  <div class="field-search">
+    <label for="buscar">Buscar por título o director / directora</label>
+    <input id="buscar" type="search" placeholder="ej: Aristarain, Lynch, Waters…" autocomplete="off">
+  </div>
+  <p class="count" id="conteo" aria-live="polite"></p>
+</div>
+
+<main>
+  <div class="estante" id="estante"></div>
+  <p class="vacio" id="vacio" hidden>No hay cintas con esa búsqueda. Probá otro nombre.</p>
+</main>
+
+<dialog id="ampliada" aria-labelledby="dlg-titulo">
+  <div class="dlg-cabecera">
+    <div>
+      <h2 id="dlg-titulo"></h2>
+      <p class="dlg-meta" id="dlg-meta"></p>
+    </div>
+    <button type="button" class="dlg-cerrar" id="dlg-cerrar">Cerrar</button>
+  </div>
+  <div class="dlg-reproductor" id="dlg-reproductor"></div>
+  <div class="dlg-cuerpo" id="dlg-cuerpo"></div>
+  <div class="dlg-pie" id="dlg-pie"></div>
+  <div class="dlg-social" id="dlg-social"></div>
+</dialog>
+
+<section class="ranking" aria-labelledby="rk-titulo">
+  <h2 id="rk-titulo">Ranking de amo y odio</h2>
+  <ol class="rk-lista" id="ranking-lista"></ol>
+</section>
+
+<aside class="sg-anuncio" aria-label="Publicidad">
+  <span class="sg-etiqueta">Publicidad</span>
+  <div class="sg-cuerpo">
+    <div class="sg-foto" style="background-image:url(empanada.jpg)" role="img" aria-label="Empanadas de carne abiertas"></div>
+    <div class="sg-texto">
+      <p class="sg-marca">Sin gusto</p>
+      <p class="sg-titular">38 sabores.<br>Siempre el mismo relleno.</p>
+      <p class="sg-detalle">Pedí una docena y te llegan once.</p>
+      <a class="sg-boton" href="#">Pedilas ya</a>
+    </div>
+  </div>
+</aside>
+
+<footer class="pie">
+  <p>Hacé clic en cualquier cinta para reproducirla dentro de la página. Si algún link falla, avisame y lo reemplazo.</p>
+</footer>
+
+<script>
+/* ===== CATÁLOGO =====
+   Para agregar una cinta, copiá una línea y completá:
+   t = título, a = año, d = director, c = estante, u = link para ver,
+   n = nota (párrafos separados por una línea en blanco: \n\n)
+   Estantes: "Cine argentino", "Cine latinoamericano", "Policial y noir", "Hollywood", "Europa", "Japón", "Terror y culto"
+*/
+const PELIS = [
+  { t: "Soñar soñar", a: 1976, d: "Leonardo Favio", c: "Cine argentino", u: "https://www.youtube.com/watch?v=NSSAoJVtk4c", v: "https://www.youtube.com/watch?v=NSSAoJVtk4c", p: "01.jpg",
+    n: "Si no la viste, está en YouTube en 4K. No hay nada mejor que esta película.\n\nFavio es el mejor cineasta argentino, nacido de la pobreza extrema y reconvertido. ¡El tipo hacía canciones comerciales para financiar sus películas!\n\nEn esta película actúa Monzón con Gianluca Pagliaro. Dicen que el rodaje fue intenso y tenso, por decirlo suave. Es el camino del artista: todo lo mersa y lo grasa puesto con toda la sensibilidad en juego, y salen cosas que sólo a Favio le podían salir: \"Se va a la capital a trabajar como artista, ¡Cómo artista!\". Ojalá que crezca, le dice al enano, y uno se queda con eso.\n\nLa película de Alex de la Iglesia, Muertos de risa, le copia a Soñar soñar, sin dudas. La amo." },
+  { t: "76 89 03", a: 2000, d: "Flavio Nardini y Cristian Bernard", c: "Cine argentino", u: "https://www.youtube.com/watch?v=-VWb9WtZyDM", v: "https://ok.ru/video/7165651323530",
+    p: "02.jpg", n: "Está en una versión más o menos completa en YouTube. Los dos, en ese momento, eran directores de publicidad.\n\nLa película tiene soltura y unos diálogos muy buenos; el rey de la noche es genial. Es una película libre, en el sentido de hacer lo que quiero, como quiero. Eso me parece interesante: es otro cine nacional. Le fue bien, se hizo de culto, y este año salió un documental bastante interesante sobre la película en general. Me parece un camino posible para el cine nacional, distinto a otras cosas.\n\nEllos, a veces, dicen cosas interesantes y otras veces dicen estupideces. Son pedantes e idiotas. Hicieron un decálogo donde prohibían, por ejemplo, poner cumbia en el guion: una estupidez imperdonable.\n\nRecomendación: tené en cuenta que es bastante machirula; el eje es el placer y el escape de los hombres. Pero está bien filmada y es entretenida en el sentido más puro: te quedás atrapado, la peli te ata. La disfruté de nuevo y me parece brillante: es la relación perfecta entre política y cine." },
+  { t: "La guerra del cerdo", p: "03.jpg", a: 1975, d: "Leopoldo Torres Nilsson", c: "Cine argentino", u: "https://play.cine.ar/INCAA/produccion/413", v: "https://play.cine.ar/INCAA/produccion/413",
+    n: "Leopoldo Torres Nilsson, hijo de Leopoldo Torres Ríos. Dos grandes del cine. A mí me gusta mucho Nilsson, Babsy le decían. Algo de él deberías ver: es un clásico nuestro.\n\nOjalá yo no hubiese sido tan influenciado por sus planos. Aunque cercanos al personaje, eran bastante cuadrados, y siempre fue un estigma para mí. Pero más allá de esa boludez, es un director súper interesante. A mí las que más me gustaron fueron Boquitas pintadas y La casa del ángel.\n\nHizo muchas películas basadas en libros, algunas buenas y otras no tanto, pero valen la pena. En Cine.ar está La guerra del cerdo, basada en una novela de Bioy Casares. Está muy buena." },
+  { t: "Silvia Prieto", p: "04.jpg", a: 1999, d: "Martín Rejtman", c: "Cine argentino", u: "https://ok.ru/video/8111649786610", v: "https://ok.ru/video/8111649786610",
+    n: "No existe el nuevo cine argentino sin él. Tiene cosas muy interesantes. Después de ver algunas de sus películas, me cansa su estética. Para mí hay algo clasista en esa forma de mirar a los personajes como apagados, y está equivocado. El problema del trabajador es justamente que se pierde en distintas pasiones, más que en estar alienado.\n\nIgual, más allá de eso, vale la pena ver sus películas sin duda." },
+  { t: "Picado fino", p: "05.jpg", a: 1996, d: "Esteban Sapir", c: "Cine argentino", u: "https://ok.ru/video/8070674320114", v: "https://ok.ru/video/8070674320114",
+    n: "Otro director clave de la nueva camada del cine argentino de los 90, y de los que más se estudiaban en las escuelas de cine. Es Esteban Sapir con Picado fino, sobre todo por su trabajo con el sonido. Vale la pena verla porque abre un mundo de posibilidades en cuanto a la narrativa sonora.\n\nTiene otras, como La antena. Para mí esa no está tan buena, aunque la imagen es notable." },
+  { t: "Buenos Aires viceversa", p: "06.jpg", a: 1996, d: "Alejandro Agresti", c: "Cine argentino", u: "https://ok.ru/video/8305261021938", v: "https://ok.ru/video/8305261021938",
+    n: "Agresti es un director que hoy no se escucha tanto, pero en los 90 y 2000 fue bastante importante, sobre todo por Buenos Aires viceversa. Hace mucho que no la veo y no sé si envejeció mucho.\n\nTiene escenas que me gustaron muchísimo. Es una película muy de actuación: por ejemplo, dos ciegos se encuentran en un café y hacen un par de chistes sobre lo difícil que es encontrarse para los ciegos. Después Agresti se fue a Hollywood y hizo La mujer del lago, y no le fue para nada bien." },
+  { t: "25 Watts", a: 2001, d: "Juan Pablo Rebella y Pablo Stoll", c: "Cine latinoamericano", u: "https://www.youtube.com/watch?v=-VWb9WtZyDM", v: "https://www.youtube.com/watch?v=-VWb9WtZyDM", p: "07.jpg",
+    n: "En este tono, los uruguayos que hicieron Whisky y antes 25 Watts son interesantes para ver. Es una forma de actuar de la onda de Rejtman, con todo lo bueno y lo malo que eso tiene para mí.\n\nPablo Stoll sigue filmando: hace poco estrenó una película divertida que se llama El tema del verano." },
+  { t: "Whisky", p: "08.jpg", a: 2004, d: "Juan Pablo Rebella y Pablo Stoll", c: "Cine latinoamericano", u: "https://www.youtube.com/watch?v=en4ZKbASn20", v: "https://www.youtube.com/watch?v=en4ZKbASn20",
+    n: "En este tono, los uruguayos que hicieron Whisky y antes 25 Watts son interesantes para ver.\n\nLa vi de nuevo hace poco y me gustó mucho. Es una película que quiero: está muy bien trabajada y vale la pena mirarla. Simple, pero muy bien hecha." },
+  { t: "Diablo", p: "09.jpg", a: 2011, d: "Nicanor Loreti", c: "Terror y culto", u: "https://ok.ru/video/10062143294194", v: "https://ok.ru/video/10062143294194",
+    n: "Acá en Argentina, mientras pasaba lo del nuevo cine argentino de los 90, también fue creciendo el cine de terror nacional. Hasta los 90 había, digamos, unas 15 películas de terror nacionales. Desde fines de los 90 hasta ahora hay más de 500 películas de terror argentinas. Esa levantada tiene que ver, por un lado, con la ley de cine, pero sobre todo con el festival Rojo Sangre y los directores que crecieron ahí.\n\nPensá en varios directores. Por ejemplo, Nicanor Loreti con su película Diablo, o también Kriptonita." },
+
+  { t: "La parte del león", p: "10.jpg", a: 1978, d: "Adolfo Aristarain", c: "Policial y noir", u: "https://ok.ru/video/7174701320842", v: "https://ok.ru/video/7174701320842",
+    n: "Aristarain tiene de lo mejor y de lo peor. Películas como Un lugar en el mundo o Martín (Hache) me resultan insoportables, pero tiene dos joyas del policial argentino. Lástima que murió hace poco: para mí es de lo mejor de los 80, por escándalo." },
+  { t: "Últimos días de la víctima", p: "11.jpg", a: 1982, d: "Adolfo Aristarain", c: "Policial y noir", u: "https://ok.ru/video/8111037680370", v: "https://ok.ru/video/8111037680370",
+    n: "Aristarain tiene de lo mejor y de lo peor. Películas como Un lugar en el mundo o Martín (Hache) me resultan insoportables, pero tiene dos joyas del policial argentino. Lástima que murió hace poco: para mí es de lo mejor de los 80, por escándalo." },
+  { t: "La búsqueda", p: "12.jpg", a: 1985, d: "Juan Carlos Desanzo", c: "Policial y noir", u: "https://ok.ru/video/9458722802418", v: "https://ok.ru/video/9458722802418",
+    n: "No es tan conocida, pero es un excelente policial, o eso recuerdo. De hecho, no la volví a ver porque siempre me dio mucho miedo. Es el miedo de los que nacimos en los 80: lo que nos contaban del proceso militar, pero en una joven democracia." },
+  { t: "Si muero antes de despertar", p: "13.jpg", a: 1952, d: "Carlos Hugo Christensen", c: "Policial y noir", u: "https://play.cine.ar/INCAA/produccion/266", v: "https://play.cine.ar/INCAA/produccion/266",
+    n: "Está en boca de todos porque distintos festivales internacionales de cine noir y policial la rescatan. La restauraron con un máster, creo que en 4K, y está muy buena de verdad." },
+  { t: "Les Diaboliques", p: "14.jpg", a: 1955, d: "Henri-Georges Clouzot", c: "Policial y noir", u: "https://ok.ru/video/12059143244306", v: "https://ok.ru/video/12059143244306",
+    n: "No es de las más conocidas, pero es notable. La vi no hace mucho y me pareció de lo mejor. Clouzot es un autor a tener muy en cuenta. Es un policial oscuro." },
+
+  { t: "12 hombres en pugna", a: 1957, d: "Sidney Lumet", c: "Hollywood", u: "https://ok.ru/video/15284459473651", v: "https://ok.ru/video/15284459473651", p: "15.jpg",
+    n: "Acá sí podés ver 12 hombres en pugna. Te hacés un favor: es enorme. Doce tipos encerrados para dar un veredicto, nunca salen de ese cuarto, y la película es más cine que cualquier otra filmada en veinte locaciones.\n\nLumet tiene varias películas muy buenas y un libro que está genial. Yo lo tengo: cualquier cosa me lo pedís. Una peli bárbara de él es Antes que el diablo sepa que estás muerto (2007). Y también Network, poder que mata (1976).\n\nMirá lo groso de este tipo, que filma desde los años 50 hasta el 2000: siempre que lo ves parece joven e innovador. Es uno de los mejores." },
+  { t: "Nickelodeon", p: "16.jpg", a: 1976, d: "Peter Bogdanovich", c: "Hollywood", u: "https://ok.ru/video/4414907681462", v: "https://ok.ru/video/4414907681462",
+    n: "Es muy divertida, y tiene que ver con un posible comienzo del cine americano. Me parece otra forma, y muy cinematográfica, de acercarse al origen de una de las mecas del cine." },
+  { t: "Targets", p: "17.jpg", a: 1968, d: "Peter Bogdanovich", c: "Hollywood", u: "https://ok.ru/video/7943824280238", v: "https://ok.ru/video/7943824280238",
+    n: "Me costó llegar a Bogdanovich, pero me parece maravilloso. Tiene películas hermosas, como Targets, o Luna de papel, de 1973: la mejor historia entre una nena y un tipo malandra que venden biblias para sobrevivir. De lo más lindo que hay.\n\nTiene algo melancólico y arriesgado en sus apuestas, y se le nota que ama el cine. No es de los más conocidos, pero yo todavía no vi una película mala de él." },
+  { t: "Saint Jack", p: "18.jpg", a: 1979, d: "Peter Bogdanovich", c: "Hollywood", u: "https://ok.ru/video/3787272686098", v: "https://ok.ru/video/3787272686098",
+    n: "No es de las más conocidas, pero todavía no vi una película mala de Bogdanovich. Saint Jack es de un tipo que maneja un prostíbulo en Singapur. El rodaje habrá sido increíble y peligroso, sobre todo." },
+  { t: "Quiero la cabeza de Alfredo García", p: "19.jpg", a: 1974, d: "Sam Peckinpah", c: "Hollywood", u: "https://ok.ru/video/8913623648936", v: "https://ok.ru/video/8913623648936",
+    n: "Este tipo es un padre del cine de acción moderno, sobre todo en el montaje. Mirá una peli de él y fijate en los cortes: cómo genera tensión, cómo sube o frena. Es una maravilla." },
+  { t: "La pandilla salvaje", p: "20.jpg", a: 1969, d: "Sam Peckinpah", c: "Hollywood", u: "https://vk.com/video185581600_170955433", v: "https://vk.com/video185581600_170955433",
+    n: "Es una de las más reconocidas. Después tiene otras muy buenas, como Perros de paja, que es terrible." },
+  { t: "Múnich", p: "21.jpg", a: 2005, d: "Steven Spielberg", c: "Hollywood", u: "https://ok.ru/video/7589878106671", v: "https://ok.ru/video/7589878106671",
+    n: "Es obvio, pero genial. Todo lo que ya sabés va desde Tiburón, que es una genialidad, a todo lo demás. Pero yo destacaría, si no la viste, Múnich: es cinematográficamente impresionante. Tiene planos desde el retrovisor del auto y otras cámaras que te meten en la escena. Todo es muy bello, y la película está muy bien." },
+  { t: "Terciopelo azul", p: "22.jpg", a: 1986, d: "David Lynch", c: "Hollywood", u: "https://ok.ru/video/7836506524213", v: "https://ok.ru/video/7836506524213",
+    n: "Lynch, que murió hace poco, es uno de los más importantes de las últimas décadas. Me gustan casi todas, pero para mí la que hay que ver es Terciopelo azul (Blue Velvet).\n\nLa veía en una tele que tenía un problema en el tubo y tiraba toda la película al verde, así que yo veía Terciopelo verde. Más allá de esa boludez, la película tiene todo lo que para mí tiene que tener una película. Mirala, vale mucho la pena." },
+  { t: "Primera plana", p: "23.jpg", a: 1974, d: "Billy Wilder", c: "Hollywood", u: "https://ok.ru/video/8162227194543", v: "https://ok.ru/video/8162227194543",
+    n: "Cuando veas que dan una película suya, en cualquier lado (tele, cine o festival), quedate a verla: él es el cine. Callado, nada canchero, narra desde la historia y siempre lo hace bien. Para mí es el señor cine. Y las ves ahora y siguen siendo divertidas. Yo me quedo con Primera plana, pero puede ser cualquiera." },
+  { t: "La ventana indiscreta", p: "24.jpg", a: 1954, d: "Alfred Hitchcock", c: "Hollywood", u: "https://ok.ru/video/2040164715153", v: "https://ok.ru/video/2040164715153",
+    n: "Bueno, lo obvio. Si no la viste, además de Psicosis, Los pájaros, Vértigo, etc., yo me quedo con La ventana indiscreta, porque es el cine puro. Todo en esa película es cine: la idea del voyeur, la idea del peligro, la mirada, el punto de vista." },
+  { t: "La noche del cazador", p: "25.jpg", a: 1955, d: "Charles Laughton", c: "Hollywood", u: "https://ok.ru/video/3022606240317", v: "https://ok.ru/video/3022606240317",
+    n: "Muy buena, padre de varias películas de los 80. Oscura y misteriosa." },
+
+  { t: "Pink Flamingo", p: "26.jpg", a: 1972, d: "John Waters", c: "Terror y culto", u: "https://ok.ru/video/9628814871084", v: "https://ok.ru/video/9628814871084",
+    n: "Y si querés ver algo bizarro, fuerte y raro, mirá Pink Flamingos, que nada va a ser igual después." },
+  { t: "Cry Baby", p: "27.jpg", a: 1990, d: "John Waters", c: "Terror y culto", u: "https://ok.ru/video/72727529987", v: "https://ok.ru/video/72727529987",
+    n: "Este tipo es un caso aparte. Tiene de lo más bizarro a lo un poco más convencional. Es un estilo trash, pero muy interesante.\n\nTiene mucha relación con Argentina: de joven era fanático de Coca Sarli y de las películas de Armando Bo. Tiene dos libros editados por Caja Negra, editorial argentina, muy divertidos.\n\nSi querés algo más liviano, con la actuación de Johnny Depp, mirá Cry Baby. Yo la amaba a los 13 años, sin saber quién era Waters ni nada: es un musical divino." },
+  { t: "The Rocky Horror Picture Show", p: "28.jpg", a: 1975, d: "Jim Sharman", c: "Terror y culto", u: "https://ok.ru/video/7156853443240", v: "https://ok.ru/video/7156853443240",
+    n: "Musical de terror, puro glam, divertido, filmado muy bien, con personajes que se te quedan grabados para siempre. Imperdible. Esta peli sí que no te la podés perder." },
+
+  { t: "Un perro andaluz", p: "29.jpg", a: 1929, d: "Luis Buñuel y Salvador Dalí", c: "Europa", u: "https://ok.ru/video/1028703193816", v: "https://ok.ru/video/1028703193816",
+    n: "De Buñuel, con intervención de Dalí. Cuenta la leyenda que fue contra García Lorca. Es un cortometraje surrealista. A mí, que me encanta el surrealismo, me hizo flashear este corto. Tiene imágenes muy fuertes, como la del ojo, que no te la olvidás más." },
+  { t: "Metrópolis", p: "30.jpg", a: 1927, d: "Fritz Lang", c: "Europa", u: "https://ok.ru/video/9848885479983", v: "https://ok.ru/video/9848885479983",
+    n: "Fijate en las luces y las sombras: el trabajo del expresionismo con la luz es notable, y también el tipo de planos. Es el germen del cine negro, o policial negro americano. La mayoría de estos directores, entre la Primera y la Segunda Guerra Mundial, terminan filmando en Hollywood." },
+  { t: "M, el vampiro de Düsseldorf", p: "31.jpg", a: 1931, d: "Fritz Lang", c: "Europa", u: "https://www.youtube.com/watch?v=r7GLsRs0SBs", v: "https://www.youtube.com/watch?v=r7GLsRs0SBs",
+    n: "Fijate en las luces y las sombras: el trabajo del expresionismo con la luz es notable. Es el germen del cine negro, o policial negro americano." },
+  { t: "El acorazado Potemkin", p: "32.jpg", a: 1925, d: "Serguéi Eisenstein", c: "Europa", u: "https://www.youtube.com/watch?v=vFtkJ1688cI", v: "https://www.youtube.com/watch?v=vFtkJ1688cI",
+    n: "A este ruso lo vas a ver mucho. Es el padre del montaje ideológico. Seguro la viste o la vas a ver, pero El acorazado Potemkin es una obra enorme.\n\nPensá que es un relato sin protagonista, y eso es muy difícil de lograr. El nivel de imagen y de montaje es impresionante. También es interesante para la discusión entre arte y política: panfleto y obra artística. Acá juegan de la mano y logra salir muy bien en los dos lugares. Eso es muy difícil." },
+  { t: "Novecento", p: "33.jpg", a: 1976, d: "Bernardo Bertolucci", c: "Europa", u: "https://ok.ru/video/11566738836211", v: "https://ok.ru/video/11566738836211",
+    n: "Si tenés tiempo, ver Novecento puede ser una buena forma de perderlo ganando. Fijate después en los actores: era la época de oro del cine italiano, cuando los actores norteamericanos querían trabajar ahí.\n\nPara mí es una película especial. Tiene la cuestión política y la lucha de clases bien marcada. Es larga, pero muy linda." },
+  { t: "Teorema", p: "34.jpg", a: 1968, d: "Pier Paolo Pasolini", c: "Europa", u: "https://ok.ru/video/6701342460446", v: "https://ok.ru/video/6701342460446",
+    n: "Para mí es el artista más completo del siglo XX: cineasta, escritor, poeta, pintor. Algunos sostienen que no es un gran cineasta; para mí es enorme.\n\nTiene la película más dura de toda la historia, sin duda: Saló o los 120 días de Sodoma. Por ahí esa vale la pena, pero para ver más adelante." },
+  { t: "Querelle", p: "35.jpg", a: 1982, d: "Rainer Werner Fassbinder", c: "Europa", u: "https://ok.ru/video/2116915235473", v: "https://ok.ru/video/2116915235473",
+    n: "Fassbinder es de esos autores que son todo un mundo. Yo estuve casi dos años fascinado con ese mundo, y cuando las volvés a ver es mejor aún. Te recomiendo una, pero podrían ser todas: mirá si podés Querelle, para ver qué te pasa." },
+
+  { t: "Rashomon", p: "36.jpg", a: 1950, d: "Akira Kurosawa", c: "Japón", u: "https://legalmentegratis.com/rashomon/", v: "https://legalmentegratis.com/rashomon/",
+    n: "Es sin duda el gran maestro. Quizás con ver Rashomon te das cuenta, o tenés idea de su genio.\n\nAcá lo importante es el punto de vista. Para el cine y para la escritura, la mirada de quien ve o de quien narra es lo esencial. Un realizador o un escritor es un punto de vista. No importa tanto el hecho en sí: lo que se cuenta es, más o menos, siempre lo mismo. Amor, odio, tener algo que no querés, querer algo que no tenés. No hay mucho más. La diferencia está en dónde se pone el ojo y cómo se narra." },
+  { t: "Gozú", p: "37.jpg", a: 2003, d: "Takashi Miike", c: "Japón", u: "https://ok.ru/video/3312801679890", v: "https://ok.ru/video/3312801679890",
+    n: "Es contemporáneo y es el tipo que más me quema la cabeza. Te digo que hay unos veinte grandes, y él es uno de ellos. De sus películas, la más llamativa para mí, o la más particular, es Gozú. Yo la vería.\n\nOjo que es ver otra cosa: es pura acción, pura morbosidad." },
+  { t: "Bad Biology", p: "bad-biology_1.jpg", a: 2008, d: "Frank Henenlotter", c: "Terror y culto", u: "https://ok.ru/video/10067469404758", v: "https://ok.ru/video/10067469404758",
+    n: "La vi hace poco y me quemó la cabeza. La misma locura, pero siempre buscando caminos propios. Henenlotter tiene un amor por el contar diferente a todos. Tiene cosas increíbles y otras que decís no era necesario, pero me encanta. Esta es más el tipo de pareja que uno hay veces que sueña tener, o mejor no, je." },
+  { t: "Frankenhooker", p: "frankenhooker_1.jpg", a: 1990, d: "Frank Henenlotter", c: "Terror y culto", u: "https://ok.ru/video/6688181914256", v: "https://ok.ru/video/6688181914256",
+    n: "La vi en el BAFICI cuando lo conocí y él vino a Buenos Aires. Me partió la cabeza. Lo es todo. Una mujer hecha de partes de prostitutas. Las escenas esa mezcla de todo lo lindo del cine Ed Wood, Raimi, Gordon, etc. y él. Mucho él, se le nota mirando, coleccionando y haciendo. Lo conocí y lo amé para siempre. Ojalá te pase lo mismo." },
+  { t: "Basket Case", p: "basket-case_1.jpg", a: 1982, d: "Frank Henenlotter", c: "Terror y culto", u: "https://ok.ru/video/2374770035221", v: "https://ok.ru/video/2374770035221",
+    n: "Creo que es su segunda película, pero es su emblema. Imagínate tener un hermano gemelo en una canasta, una especie de monstruo y en una, creo que Nueva York, como siempre uno se la imaginó desde Sáenz Peña. Cualquier cosa que no sea ese New York no lo es." },
+  { t: "Demons", p: "demons.jpg", a: 1985, d: "Lamberto Bava", c: "Terror y culto", u: "https://ok.ru/video/16222411491926", v: "https://ok.ru/video/16222411491926",
+    n: "La vi a los 12 años. Van al cine y se ponen una máscara. La máscara los corta y todo se va a la mierda. La pasé genial de pibe y cuando la volví a ver e investigué sobre Bava, sobre Dario Argento, la volví a pasar dos veces mejor." },
+  { t: "The Evil Dead", p: "the-evil-dead.jpg", a: 1981, d: "Sam Raimi", c: "Terror y culto", u: "https://ok.ru/video/5233919461974", v: "https://ok.ru/video/5233919461974",
+    n: "Salimos una tarde con algunas amigas y algunos amigos de la primaria, con 12 años, y alquilamos Noche alucinante. Lo malo es que la saga tiene varios nombres y uno se pierde. Pero era esta: The Evil Dead. Éramos cinco o seis, casi como el grupo en la cabaña, y cada uno y cada una eligió un personaje. Creo que alguno dijo «yo soy el rubio», y al toque yo dije «soy el morocho de pelo corto». Luego, en algún lado leí que la primera forma de acercarte al arte es la de sentir la identificación con los personajes, y vaya si lo hicimos. Nos cargábamos según la suerte que iban teniendo nuestra elección. La vimos en el comedor de mi casa, la casa de la calle Estrada. Una tele embarazada, un reproductor plateado. Estábamos los cinco o los seis en una cama que usábamos como sillón. Saltábamos, nos pateábamos, nos tapamos los ojos. Más allá de eso, la pelí es una joya. Fíjate en esa cámara que se mueve sola como una especie de subjetiva del demonio. Esa cámara a lo Carpenter, esa cámara movediza que va a hacer parte del abc del terror mundial. Raimi, por ahí lo tengas de las películas del Hombre Araña, las de Tobey Maguire, y también, otra que me gustó bastante, «Arrástrame al infierno»." },
+  { t: "El más allá", p: "el-mas-alla.jpg", a: 1981, d: "Lucio Fulci", c: "Terror y culto", u: "https://ok.ru/video/7887252097662", v: "https://ok.ru/video/7887252097662",
+    n: "Fulci es una cosa de locos. El más allá me dejó semanas pensando. Otra muy buena de él es Un gatto nel cervello (1990). Me gustó tanto, pero tanto, que cuando hice Cocinero, el corto que hice con mi viejo, la idea era que fueran tres cortos: Cocinero 1 (100 años bajo un felpudo), Cocinero 2 (la fuga del paralítico) y Cocinero 3 (si empieza con tren es buena). Solo hice Cocinero 1. Cocinero 2 escribí un poco y filmé algunas escenas. Cocinero 3 era frente a la tumba de mi viejo. Bueno, a esa trilogía la idea era llamarla El más acá. No tengo idea por qué te cuento esto, pero me salió así. Mírala, después decime qué onda." },
+  { t: "Videodrome", p: "videodrome.jpg", a: 1983, d: "David Cronenberg", c: "Terror y culto", u: "https://ok.ru/video/2353750477479", v: "https://ok.ru/video/2353750477479",
+    n: "Si estás listo para viajar a la oscuridad, Cronenberg siempre es un buen colectivo. Tiene mucho material, pero sin duda esta peli es de las que se quedan grabadas en el disco rígido de tu cabeza." },
+  { t: "El odio", p: "el-odio.jpg", a: 1995, d: "Mathieu Kassovitz", c: "Europa", u: "https://ok.ru/video/7158227471013", v: "https://ok.ru/video/7158227471013",
+    n: "Tiene una muy buena presentación con una música que va justo. Tiene personajes muy buenos como el viejito que aparece en el baño. Yo tuve una experiencia muy personal con esta película. Desde que me la robé de un videoclub en Sáenz Peña hasta verla en el cine Cosmo, y una señora se levantó gritando BASTA. Me impresionó mucho cuando la vi. Nunca me cayeron bien los franceses, pero supongo que estos personajes no lo son y por eso me caen mejor. Vale mucho la pena la experiencia. Tiene una buena combinación de crítica social, narrativa, imaginación y realidad." },
+  { t: "Tierra y libertad", p: "tierra-y-libertad.jpg", a: 1995, d: "Ken Loach", c: "Europa", u: "https://ok.ru/video/5169162881779", v: "https://ok.ru/video/5169162881779",
+    n: "Quise mucho a esta película. No me importa lo que digan, Ken Loach es mi amigo. Me gusta lo que hace y cómo lo hace. Siempre pensé que la película, más allá de la historia de la guerra civil española, el eje central es lo que le dice la mina en el hotel al chabón. La mina le dice que quiere bañarse, garchar, sentirse humana. Si alguna vez alguien se pregunta por qué ganan los malos, por qué el fascismo vence, tiene que ver, entre otras muchas cosas, con eso. La máquina de matar, mata. La máquina de sobrevivir quiere descansar y pasarla bien un rato. No sé. Fíjate qué te pasa." },
+  { t: "Hiroshima, mon amour", p: "hiroshima-mon-amour.jpg", a: 1959, d: "Alain Resnais", c: "Europa", u: "https://ok.ru/video/7752982858246", v: "https://ok.ru/video/7752982858246",
+    n: "Le robé la presentación; me parece imposible de mejorar. Me gusta la historia de amor y cómo la tratan. Me parece una película súper entretenida, para nada densa. Cae en todos los lugares difíciles. Siempre la voy a querer." },
+  { t: "Ed Wood", p: "ed-wood.jpg", a: 1994, d: "Tim Burton", c: "Hollywood", u: "https://ok.ru/video/6024137149014", v: "https://ok.ru/video/6024137149014",
+    n: "Por dónde empezar con esta película. Ed Wood: de él tenemos que hablar. Te voy a pasar Plan 9 o Glen of Glenda, que son especiales. Merecen ser vistas. Me gusta comparar Ed Wood con Tim Burton. Me gusta pensar que Burton es una estética cerrada en donde nadie puede hacer nada a partir de él, porque siempre se va a tratar de una copia. En cambio, Wood es una puerta abierta a miles de posibilidades: nadie lo puede copiar y todos pueden crecer de algunas de las muchas puertas que él fue abriendo. Igual, no quiero ser malo con Burton: es un groso, igual para mí siempre va a ser el mejor director de arte. Más allá de todas estas boludeces, es una gran película y me parece que mucho tienen que ver los guionistas. Mírala y después decime." },
+  { t: "Los tallos amargos", p: "los-tallos-amargos.jpg", a: 1956, d: "Fernando Ayala", c: "Cine argentino", u: "https://ok.ru/video/8971687430824", v: "https://ok.ru/video/8971687430824",
+    n: "Peliculón de Ayala. Hubo todo un proyecto de varias personas de afuera y de acá para que se vea como se ve. Es un policial negro con mezcla de vivo porteño; me gustó y mucho. Tiene fantasía, tiene realidad. Está filmada muy bien. Las actuaciones me gustaron bastante. Es una película que demuestra todo lo que puede ser nuestro cine." },
+  { t: "The Warriors", p: "the-warriors.jpg", a: 1979, d: "Walter Hill", c: "Hollywood", u: "https://ok.ru/video/16918805744231", v: "https://ok.ru/video/16918805744231",
+    n: "Uff. Estoy convencido, sin ninguna prueba, de que esta película junto a Operación Dragón de Bruce Lee fueron el pilar narrativo de todos los videojuegos de acción. La peli es increíble. Nada se compara con esta experiencia. Bandas, vestidos, vestuarios. Todo es acción y todo es relato increíble. El director es de esos chabones que uno no puede dejar de mirar, tiene desde 48 hs que es muy divertida a esto. Y todo lo hace bien, tiene un corto de Cuentos de la Cripta que es sobre un jugador de póker que es muy bueno. Mírala. Para mí son de esas películas que primero son remeras y después se filman." }
+];
+
+/* ===== Lógica ===== */
+const ESTANTES = {
+  "Cine argentino": "#a3262c",
+  "Cine latinoamericano": "#2f6f73",
+  "Policial y noir": "#6f6c66",
+  "Hollywood": "#b3202a",
+  "Europa": "#5a4f85",
+  "Japón": "#9a8430",
+  "Terror y culto": "#8a4a22"
+};
+
+function plataforma(url) {
+  if (!url) return "el link";
+  if (url.includes("ok.ru")) return "ok.ru";
+  if (url.includes("youtube") || url.includes("youtu.be")) return "YouTube";
+  if (url.includes("cine.ar")) return "Cine.ar";
+  if (url.includes("vk.com") || url.includes("vkvideo.ru")) return "VK";
+  if (url.includes("archive.org")) return "Archive.org";
+  if (url.includes("vimeo.com")) return "Vimeo";
+  if (url.includes("legalmentegratis")) return "legalmentegratis";
+  return "el link";
+}
+
+const $ = (id) => document.getElementById(id);
+const inputBuscar = $("buscar");
+const estante = $("estante");
+
+function crearCinta(p) {
+  const art = document.createElement("article");
+  art.className = "cinta";
+  art.style.setProperty("--tono", ESTANTES[p.c] || "var(--blood)");
+
+  const afiche = document.createElement("div");
+  afiche.className = "afiche";
+  if (p.p) afiche.style.setProperty("--poster", 'url("' + p.p + '")');
+
+  const h = document.createElement("h3");
+  h.className = "titulo";
+  h.textContent = p.t;
+
+  const pie = document.createElement("div");
+  pie.className = "pie-portada";
+  const cat = document.createElement("p");
+  cat.className = "cat";
+  cat.textContent = p.c;
+  const meta = document.createElement("p");
+  meta.className = "meta";
+  meta.textContent = p.d + " · " + p.a;
+  pie.append(meta);
+  afiche.append(h, pie);
+
+  /* La carátula también abre la ficha con el reproductor */
+  afiche.tabIndex = 0;
+  afiche.setAttribute("role", "button");
+  afiche.setAttribute("aria-label", "Ver " + p.t + " dentro de la página");
+  afiche.addEventListener("click", () => abrirAmpliada(p, afiche));
+  afiche.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirAmpliada(p, afiche); }
+  });
+
+  /* Casete VHS con etiqueta */
+  const casete = document.createElement("div");
+  casete.className = "casete";
+  casete.setAttribute("aria-hidden", "true");
+  const sticker = document.createElement("span");
+  sticker.className = "sticker";
+  sticker.textContent = p.t + " · " + p.a;
+  const ventana = document.createElement("span");
+  ventana.className = "ventana";
+  casete.append(sticker, ventana);
+
+  const cuerpo = document.createElement("div");
+  cuerpo.className = "cuerpo";
+
+  if (p.n) {
+    const nota = document.createElement("details");
+    nota.className = "nota";
+    const resumen = document.createElement("summary");
+    resumen.textContent = "Leer la nota";
+    const texto = document.createElement("div");
+    texto.className = "texto";
+    p.n.split("\n\n").forEach((parrafo) => {
+      const e = document.createElement("p");
+      e.textContent = parrafo;
+      texto.appendChild(e);
+    });
+    nota.append(resumen, texto);
+    cuerpo.appendChild(nota);
+  }
+
+  const btnVer = document.createElement("button");
+  btnVer.type = "button";
+  btnVer.className = "ver";
+  btnVer.textContent = "▶ Ver película";
+  btnVer.setAttribute("aria-label", "Ver " + p.t + " dentro de la página");
+  btnVer.addEventListener("click", () => abrirAmpliada(p, btnVer));
+
+  const ampliar = document.createElement("button");
+  ampliar.type = "button";
+  ampliar.className = "ampliar";
+  ampliar.textContent = "Ficha y nota";
+  ampliar.setAttribute("aria-label", "Ampliar la ficha de " + p.t);
+  ampliar.addEventListener("click", () => abrirAmpliada(p, ampliar));
+
+  cuerpo.append(ampliar, btnVer);
+  art.append(afiche, casete, cuerpo);
+  return art;
+}
+
+/* Convierte el link de la ficha en su versión incrustable (YouTube, Ok.ru, VK, Archive, Vimeo).
+   Devuelve null si el sitio bloquea la incrustación (play.cine.ar, legalmentegratis, etc.). */
+function urlIncrustable(url) {
+  if (!url) return null;
+  let m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);
+  if (m) return "https://www.youtube-nocookie.com/embed/" + m[1] + "?autoplay=1&rel=0";
+
+  m = url.match(/ok\.ru\/(?:video|videoembed|live)\/(\d+)/);
+  if (m) return "https://ok.ru/videoembed/" + m[1] + "?autoplay=1";
+
+  m = url.match(/(?:vk\.com|vkvideo\.ru)\/video(-?\d+)_(\d+)/);
+  if (m) return "https://vk.com/video_ext.php?oid=" + m[1] + "&id=" + m[2] + "&hd=2&autoplay=1";
+
+  m = url.match(/archive\.org\/(?:details|embed)\/([^/?#]+)/);
+  if (m) return "https://archive.org/embed/" + m[1] + "?autoplay=1";
+
+  m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (m) return "https://player.vimeo.com/video/" + m[1] + "?autoplay=1";
+
+  return null;
+}
+
+/* Reproductor de #ampliada: iframe responsive, o pantalla retro si el sitio bloquea iframes */
+function crearReproductor(p) {
+  const url = p.v || p.u;
+  const src = urlIncrustable(url);
+  const cont = document.createElement("div");
+  if (src) {
+    cont.className = "dlg-video";
+    cont.setAttribute("data-calidad", "Calidad: usá el ⚙ del reproductor para mejorarla");
+    const frame = document.createElement("iframe");
+    frame.src = src;
+    frame.title = "Reproductor: " + p.t;
+    frame.allow = "autoplay; fullscreen; encrypted-media; picture-in-picture";
+    frame.setAttribute("allowfullscreen", "");
+    cont.appendChild(frame);
+  } else {
+    cont.className = "dlg-externo";
+    if (p.p) {
+      cont.style.backgroundImage = 'linear-gradient(rgba(7,4,5,.82), rgba(7,4,5,.88)), url("' + p.p + '")';
+      cont.style.backgroundSize = "cover";
+      cont.style.backgroundPosition = "center";
+    }
+    const aviso = document.createElement("p");
+    aviso.textContent = plataforma(url) + " bloquea la reproducción incrustada por seguridad del sitio.";
+    const boton = document.createElement("a");
+    boton.className = "dlg-boton-retro";
+    boton.href = url;
+    boton.target = "_blank";
+    boton.rel = "noopener noreferrer";
+    boton.textContent = "▶ Abrir en " + plataforma(url);
+    cont.append(aviso, boton);
+  }
+  return cont;
+}
+
+/* Apaga la música de fondo si estaba sonando (para dejar paso a la película) */
+function silenciarMusica() {
+  if (!sonando) return;
+  clearInterval(reloj);
+  sonando = false;
+  botonMusica.textContent = "♪ Música";
+  botonMusica.setAttribute("aria-pressed", "false");
+}
+
+function abrirAmpliada(p, disparador) {
+  silenciarMusica();
+  const dlg = $("ampliada");
+  $("dlg-titulo").textContent = p.t;
+  $("dlg-meta").textContent = p.d + " · " + p.a + " · " + p.c;
+
+  const reproductor = $("dlg-reproductor");
+  reproductor.replaceChildren(crearReproductor(p));
+
+  const cuerpo = $("dlg-cuerpo");
+  cuerpo.replaceChildren();
+  (p.n || "Sin nota todavía.").split("\n\n").forEach((parrafo) => {
+    const e = document.createElement("p");
+    e.textContent = parrafo;
+    cuerpo.appendChild(e);
+  });
+
+  const pie = $("dlg-pie");
+  pie.replaceChildren();
+  if (p.u && urlIncrustable(p.u)) {
+    const enlace = document.createElement("a");
+    enlace.className = "dlg-link-fuente";
+    enlace.href = p.u;
+    enlace.target = "_blank";
+    enlace.rel = "noopener noreferrer";
+    enlace.textContent = "Si no carga aquí, abrir en " + plataforma(p.u) + " ↗";
+    pie.appendChild(enlace);
+  }
+  /* Enlace a IMDb: búsqueda por título y año */
+  const imdb = document.createElement("a");
+  imdb.className = "dlg-link-fuente";
+  imdb.href = "https://www.imdb.com/find/?q=" + encodeURIComponent(p.t + " " + p.a);
+  imdb.target = "_blank";
+  imdb.rel = "noopener noreferrer";
+  imdb.textContent = "IMDB";
+  pie.appendChild(imdb);
+  /* Director y año, a la derecha de la misma franja */
+  const firma = document.createElement("span");
+  firma.className = "dlg-firma";
+  firma.textContent = p.d + " · " + p.a;
+  pie.appendChild(firma);
+
+  dlg.showModal();
+  $("dlg-cerrar").onclick = () => dlg.close();
+  dlg.onclose = () => {
+    /* Al cerrar: vaciar el src del iframe para detener el audio/video */
+    const frame = reproductor.querySelector("iframe");
+    if (frame) frame.removeAttribute("src");
+    reproductor.replaceChildren();
+    pie.replaceChildren();
+    disparador && disparador.focus();
+  };
+}
+
+function render() {
+  const q = inputBuscar.value.trim().toLowerCase();
+  const filtradas = PELIS
+    .filter((p) => !q || (p.t + " " + p.d).toLowerCase().includes(q))
+    .sort((x, y) => x.t.localeCompare(y.t, "es"));
+
+  estante.replaceChildren();
+  filtradas.forEach((p) => estante.appendChild(crearCinta(p)));
+
+  $("vacio").hidden = filtradas.length > 0;
+  $("conteo").textContent = "Rebobiná la película";
+}
+
+/* ===== Música original que se transforma (no es de ninguna película ni obra) =====
+   Empieza con pulso de sintetizador y, con el tiempo, suma pad, piano y bajos
+   dramáticos, como un teatro de ópera que se va poniendo cada vez más intenso. */
+const botonMusica = $("musica");
+const AC = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+let maestro = null;
+let reloj = null;
+let inicio = 0;
+let siguiente = 0;
+let paso16 = 0;
+let sonando = false;
+
+/* Acordes en semitonos desde La2 (110 Hz): La menor, Fa, Mi, La menor */
+const ACORDES = [[0, 3, 7], [-4, 0, 3], [-3, 1, 4], [0, 3, 7]];
+const PASO = 0.16; /* paso lento, más solemne */
+
+function frecuencia(semi) {
+  return 110 * Math.pow(2, semi / 12);
+}
+
+/* Capa 1: pulso de sintetizador (siempre) */
+function pulso(t, semi) {
+  const osc = audioCtx.createOscillator();
+  osc.type = "triangle";
+  osc.frequency.value = frecuencia(semi - 12);
+  const filtro = audioCtx.createBiquadFilter();
+  filtro.type = "lowpass";
+  filtro.frequency.value = 520;
+  const vol = audioCtx.createGain();
+  vol.gain.setValueAtTime(0.0001, t);
+  vol.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+  vol.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+  osc.connect(filtro);
+  filtro.connect(vol);
+  vol.connect(maestro);
+  osc.start(t);
+  osc.stop(t + 0.22);
+}
+
+/* Capa 2: pad de cuerdas (sinusoides lentas) */
+function pad(t, acorde, dur) {
+  acorde.forEach((semi) => {
+    /* Dos cuerdas desafinadas apenas: suena a orquesta de cine de terror */
+    [-7, 7].forEach((cents) => {
+      const osc = audioCtx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.value = frecuencia(semi + 12);
+      osc.detune.value = cents;
+      const filtro = audioCtx.createBiquadFilter();
+      filtro.type = "lowpass";
+      filtro.frequency.value = 900;
+      const vol = audioCtx.createGain();
+      vol.gain.setValueAtTime(0.0001, t);
+      vol.gain.exponentialRampToValueAtTime(0.02, t + 1.2);
+      vol.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(filtro);
+      filtro.connect(vol);
+      vol.connect(maestro);
+      osc.start(t);
+      osc.stop(t + dur + 0.1);
+    });
+  });
+}
+
+/* Capa 3: piano (triángulo con caída rápida) */
+function piano(t, semi, vol0) {
+  const osc = audioCtx.createOscillator();
+  osc.type = "triangle";
+  osc.frequency.value = frecuencia(semi + 12);
+  const vol = audioCtx.createGain();
+  vol.gain.setValueAtTime(vol0, t);
+  vol.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+  osc.connect(vol);
+  vol.connect(maestro);
+  osc.start(t);
+  osc.stop(t + 2);
+}
+
+/* Capa 4: bajo dramático y tenso */
+function bajo(t, semi) {
+  const osc = audioCtx.createOscillator();
+  osc.type = "sawtooth";
+  osc.frequency.value = frecuencia(semi - 12);
+  const filtro = audioCtx.createBiquadFilter();
+  filtro.type = "lowpass";
+  filtro.frequency.value = 300;
+  const vol = audioCtx.createGain();
+  vol.gain.setValueAtTime(0.0001, t);
+  vol.gain.exponentialRampToValueAtTime(0.2, t + 0.03);
+  vol.gain.exponentialRampToValueAtTime(0.0001, t + 0.45);
+  osc.connect(filtro);
+  filtro.connect(vol);
+  vol.connect(maestro);
+  osc.start(t);
+  osc.stop(t + 0.5);
+}
+
+function tocarPaso(t, n) {
+  const segundos = t - inicio;
+  const bar = Math.floor(n / 16);
+  const acorde = ACORDES[bar % ACORDES.length];
+  const enCompas = n % 16;
+
+  /* Pulso grave: una nota por tiempo, siempre */
+  if (n % 4 === 0) pulso(t, acorde[Math.floor(n / 4) % 3]);
+
+  /* Cuerdas: al inicio de cada compás, desde los 10 s */
+  if (enCompas === 0 && segundos > 10) pad(t, acorde, PASO * 16);
+
+  /* Piano: notas sueltas del acorde, desde los 30 s */
+  if (segundos > 30 && enCompas % 2 === 0) {
+    piano(t, acorde[Math.floor(enCompas / 2) % 3], 0.09);
+  }
+
+  /* Bajo dramático, desde los 60 s */
+  if (segundos > 60 && enCompas % 8 === 0) bajo(t, acorde[0]);
+
+  /* Acorde de teatro (disminuido) como golpe, desde los 90 s */
+  if (segundos > 90 && enCompas === 8 && bar % 4 === 3) {
+    [0, 3, 6].forEach((s) => piano(t, s - 2, 0.12));
+  }
+}
+
+function programar() {
+  const hasta = audioCtx.currentTime + 0.3;
+  while (siguiente < hasta) {
+    tocarPaso(siguiente, paso16);
+    paso16++;
+    siguiente += PASO;
+  }
+}
+
+async function alternarMusica() {
+  if (!sonando) {
+    try {
+      if (!audioCtx) {
+        audioCtx = new AC();
+        maestro = audioCtx.createGain();
+        maestro.gain.value = 0.9;
+        maestro.connect(audioCtx.destination);
+      }
+      await audioCtx.resume();
+      inicio = audioCtx.currentTime;
+      siguiente = audioCtx.currentTime + 0.05;
+      reloj = setInterval(programar, 100);
+      sonando = true;
+      botonMusica.textContent = "♪ Silenciar";
+      botonMusica.setAttribute("aria-pressed", "true");
+    } catch (err) {
+      botonMusica.hidden = true;
+    }
+  } else {
+    clearInterval(reloj);
+    sonando = false;
+    botonMusica.textContent = "♪ Música";
+    botonMusica.setAttribute("aria-pressed", "false");
+  }
+}
+
+if (AC) {
+  botonMusica.addEventListener("click", alternarMusica);
+} else {
+  botonMusica.hidden = true;
+}
+
+/* ===== Pasarela: lomos de VHS que pasan; se pausa y se muestra la portada ===== */
+const pista = $("pista");
+const portadaSel = $("portada-sel");
+const botonPausa = $("pausa");
+const estadoCinta = $("estado-cinta");
+
+function armarPista() {
+  const orden = [...PELIS].sort((x, y) => x.t.localeCompare(y.t, "es"));
+  pista.replaceChildren();
+  [false, true].forEach((copia) => {
+    orden.forEach((p) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "lomo";
+      b.style.setProperty("--tono", ESTANTES[p.c] || "var(--blood)");
+      if (p.p) {
+        b.style.backgroundImage = 'url("' + p.p + '")';
+        b.style.backgroundSize = "cover";
+        b.style.backgroundPosition = "center";
+      }
+      const s = document.createElement("span");
+      s.textContent = p.t;
+      b.appendChild(s);
+      /* Las dos copias responden al clic: la que se ve depende del momento del giro */
+      b.peli = p;
+      b.addEventListener("click", () => seleccionar(p, b));
+      if (copia) {
+        b.tabIndex = -1;
+        b.setAttribute("aria-hidden", "true");
+      } else {
+        b.setAttribute("aria-label", "Ver portada de " + p.t);
+      }
+      pista.appendChild(b);
+    });
+  });
+  /* Un poco más de un segundo por lomo, para que se lea bien */
+  pista.style.setProperty("--dur", (orden.length * 0.6) + "s");
+}
+
+function marcarPausa(on) {
+  /* Al reanudar se devuelve el control al movimiento normal de la pasarela */
+  if (!on) { pista.style.animation = ""; pista.style.transform = ""; }
+  pista.classList.toggle("pausada", on);
+}
+
+function seleccionar(p, lomo, rapido) {
+  marcarPausa(true);
+  estadoCinta.textContent = "Pausa · " + p.t;
+  const cinta = crearCinta(p);
+  /* La nota queda a la izquierda, ya desplegada; la portada a la derecha */
+  const vista = document.createElement("div");
+  vista.className = "vista";
+  const nota = cinta.querySelector(".nota");
+  vista.appendChild(cinta);
+  if (nota) {
+    nota.open = true;
+    vista.appendChild(nota);
+  }
+  portadaSel.replaceChildren(vista);
+  portadaSel.hidden = false;
+  const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!lomo || sinMovimiento || !lomo.animate) return;
+
+  /* La cinta sale de la batea: se levanta del lomo y viaja hasta la portada */
+  cinta.scrollIntoView({ block: "center" });
+  const r = lomo.getBoundingClientRect();
+  const f = cinta.getBoundingClientRect();
+  if (!r.width || !f.width) return;
+  const sx = r.width / f.width, sy = r.height / f.height;
+  const saque = document.createElement("div");
+  saque.className = "saque";
+  saque.style.width = f.width + "px";
+  saque.style.height = f.height + "px";
+  saque.style.setProperty("--saque-img", p.p ? 'url("' + p.p + '")' : "none");
+  saque.style.setProperty("--tono", ESTANTES[p.c] || "var(--blood)");
+  saque.textContent = p.t;
+  document.body.appendChild(saque);
+  let anim;
+  try {
+    anim = saque.animate([
+      { transform: `translate(${r.left}px, ${r.top}px) scale(${sx}, ${sy})` },
+      { transform: `translate(${r.left}px, ${r.top - 40}px) scale(${sx}, ${sy})`, offset: 0.3 },
+      { transform: `translate(${f.left}px, ${f.top}px) scale(1, 1)` }
+    ], { duration: rapido ? 450 : 850, easing: "cubic-bezier(.25,.7,.2,1)", fill: "forwards" });
+  } catch (e) {
+    /* Si la animación falla, la cinta queda visible igual */
+    saque.remove();
+    return;
+  }
+  portadaSel.style.visibility = "hidden";
+  anim.onfinish = () => {
+    saque.remove();
+    portadaSel.style.visibility = "";
+  };
+}
+
+function cerrarSeleccion() {
+  portadaSel.hidden = true;
+  portadaSel.replaceChildren();
+  estadoCinta.textContent = "Play";
+}
+
+botonPausa.addEventListener("click", () => {
+  marcarPausa(true);
+  estadoCinta.textContent = "Pausa";
+});
+
+$("play").addEventListener("click", () => {
+  marcarPausa(false);
+  cerrarSeleccion();
+});
+
+/* ===== Banner de fin de semana: viernes 22:00 hasta el domingo a medianoche ===== */
+const bannerFinde = $("banner-finde");
+function esFinDeSemana(ahora) {
+  const dia = ahora.getDay();   /* 0 domingo, 5 viernes, 6 sábado */
+  return (dia === 5 && ahora.getHours() >= 22) || dia === 6 || dia === 0;
+}
+function actualizarBanner() {
+  bannerFinde.hidden = !esFinDeSemana(new Date());
+}
+actualizarBanner();
+setInterval(actualizarBanner, 60 * 1000);
+
+/* ===== La suerte es loca: la pasarela gira rápido y para en una cinta al azar ===== */
+const botonSuerte = $("suerte");
+let girando = false;
+botonSuerte.addEventListener("click", () => {
+  if (girando) return;
+  const primeras = [...pista.children].slice(0, PELIS.length);
+  const lomo = primeras[Math.floor(Math.random() * primeras.length)];
+  const p = lomo.peli;
+  const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (sinMovimiento || !pista.animate) { seleccionar(p, lomo); return; }
+
+  girando = true;
+  marcarPausa(true);
+  estadoCinta.textContent = "¡La suerte es loca!";
+  /* Se parte desde donde está la pasarela ahora */
+  const inicio = new DOMMatrix(getComputedStyle(pista).transform).m41;
+  pista.style.animation = "none";
+  pista.style.transform = "translateX(" + inicio + "px)";
+  const pr = pista.getBoundingClientRect();
+  const lr = lomo.getBoundingClientRect();
+  const pasarela = pista.parentElement.getBoundingClientRect();
+  const base = pr.left - inicio;           /* pista sin desplazar */
+  const ahora = lr.left - pr.left;         /* lugar del lomo dentro de la pista */
+  /* Desplazamiento que deja el lomo elegido justo en el centro */
+  const final = pasarela.left + pasarela.width / 2 - base - ahora - lr.width / 2;
+  /* La pista repite dos copias: se suman vueltas enteras para que gire bastante */
+  const media = pista.scrollWidth / 2;
+  let destino = final;
+  while (destino > inicio - media) destino -= media;
+  /* Frena de golpe al final, para que no quede esperando en cámara lenta */
+  const anim = pista.animate([
+    { transform: "translateX(" + inicio + "px)" },
+    { transform: "translateX(" + destino + "px)" }
+  ], { duration: 1800, easing: "cubic-bezier(.2,.6,.3,1)", fill: "forwards" });
+  anim.onfinish = () => {
+    pista.style.transform = "translateX(" + final + "px)";
+    anim.cancel();
+    girando = false;
+    seleccionar(p, lomo, true);
+  };
+});
+
+armarPista();
+
+inputBuscar.addEventListener("input", render);
+render();
+</script>
+
+<script>
+/* ===== Amo, odio, críticas y ranking ===== */
+/* Pegá acá la URL de tu Apps Script (termina en /exec). Si queda vacía, todo funciona en "modo prueba": se guarda solo en este navegador. */
+const API_URL = "https://script.google.com/macros/s/AKfycbzL-J7RykVXvsrzt3pjDb8J7NMVuFo-bY_OOlVtYGhdkPJs_i2cQkwcPDUMguPFgXwy/exec";
+
+const DATOS_LOCALES = "vc_datos_local_v2";
+function datosLocales() {
+  try { return JSON.parse(localStorage.getItem(DATOS_LOCALES)) || { votos: {}, criticas: [] }; }
+  catch (e) { return { votos: {}, criticas: [] }; }
+}
+function guardarLocal(d) { try { localStorage.setItem(DATOS_LOCALES, JSON.stringify(d)); } catch (e) {} }
+
+async function leerDatos() {
+  if (!API_URL) return datosLocales();
+  try { const r = await fetch(API_URL + "?accion=datos"); return await r.json(); }
+  catch (e) { return { votos: {}, criticas: [] }; }
+}
+
+async function enviar(accion, datos) {
+  if (!API_URL) {
+    const d = datosLocales();
+    if (accion === "voto") {
+      const v = d.votos[datos.pelicula] || { amo: 0, odio: 0 };
+      v[datos.tipo] = (v[datos.tipo] || 0) + 1;
+      d.votos[datos.pelicula] = v;
+    }
+    if (accion === "critica") d.criticas.push({ pelicula: datos.pelicula, nombre: datos.nombre, texto: datos.texto, fecha: new Date().toISOString() });
+    guardarLocal(d);
+    return d;
+  }
+  /* text/plain evita el chequeo previo de CORS; el Apps Script lee el JSON igual */
+  const r = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ accion: accion }, datos)) });
+  return await r.json();
+}
+
+let cache = { votos: {}, criticas: [] };
+function votosDe(titulo) { const v = (cache.votos || {})[titulo] || {}; return { amo: v.amo || 0, odio: v.odio || 0 }; }
+
+function nodo(tag, clase, texto) {
+  const e = document.createElement(tag);
+  if (clase) e.className = clase;
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+
+const MAX_VOTOS = 3;
+function votosUsados(titulo) { try { return parseInt(localStorage.getItem("vc_votos_" + titulo), 10) || 0; } catch (e) { return 0; } }
+function sumarVoto(titulo) { try { localStorage.setItem("vc_votos_" + titulo, String(votosUsados(titulo) + 1)); } catch (e) {} }
+
+function renderSocial(p) {
+  const cont = document.getElementById("dlg-social");
+  cont.replaceChildren();
+  const titulo = p.t;
+  const v = votosDe(titulo);
+  const usados = votosUsados(titulo);
+  const quedan = MAX_VOTOS - usados;
+
+  const botones = nodo("div", "soc-botones");
+  const botonAmo = nodo("button", "soc-voto soc-amo", "👍 Amo (" + v.amo + ")");
+  const botonOdio = nodo("button", "soc-voto soc-odio", "👎 Odio (" + v.odio + ")");
+  botonAmo.type = "button"; botonOdio.type = "button";
+  const aviso = nodo("p", "soc-quedan", quedan > 0 ? "Te quedan " + quedan + " de " + MAX_VOTOS + " votos para esta película." : "Ya usaste tus " + MAX_VOTOS + " votos para esta película.");
+  if (quedan <= 0) { botonAmo.disabled = true; botonOdio.disabled = true; }
+  const votar = (tipo) => async () => {
+    sumarVoto(titulo);
+    cache = Object.assign({ votos: {}, criticas: [] }, await enviar("voto", { pelicula: titulo, tipo: tipo }));
+    renderSocial(p);
+    renderRanking();
+  };
+  botonAmo.addEventListener("click", votar("amo"));
+  botonOdio.addEventListener("click", votar("odio"));
+  botones.append(botonAmo, botonOdio);
+  cont.append(botones, aviso);
+
+  const criticas = (cache.criticas || []).filter(c => c.pelicula === titulo);
+  cont.appendChild(nodo("h3", "soc-titulo", "Críticas de los pasajeros (" + criticas.length + ")"));
+  const lista = nodo("div", "soc-lista");
+  if (!criticas.length) lista.appendChild(nodo("p", "soc-vacio", "Todavía no hay críticas. Sé el primero."));
+  criticas.forEach(c => {
+    const item = nodo("article", "soc-critica");
+    item.appendChild(nodo("p", "soc-autor", c.nombre || "Pasajero anónimo"));
+    item.appendChild(nodo("p", "soc-texto", c.texto));
+    lista.appendChild(item);
+  });
+  cont.appendChild(lista);
+
+  const form = nodo("form", "soc-form");
+  const nombre = nodo("input", "soc-input");
+  nombre.type = "text"; nombre.maxLength = 40; nombre.placeholder = "Tu nombre (opcional)";
+  const texto = nodo("textarea", "soc-input");
+  texto.maxLength = 600; texto.rows = 4; texto.placeholder = "Tu crítica (máximo 600 caracteres)"; texto.required = true;
+  const enviarBtn = nodo("button", "soc-enviar", "Enviar crítica");
+  enviarBtn.type = "submit";
+  const estado = nodo("p", "soc-estado");
+  form.append(nombre, texto, enviarBtn, estado);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const t = texto.value.trim();
+    if (!t) return;
+    enviarBtn.disabled = true;
+    estado.textContent = "Enviando…";
+    const res = await enviar("critica", { pelicula: titulo, nombre: nombre.value.trim(), texto: t });
+    if (!API_URL) cache = Object.assign({ votos: {}, criticas: [] }, res);
+    estado.textContent = API_URL
+      ? "¡Gracias! Tu crítica se publica cuando la revisemos."
+      : "¡Listo! (modo prueba: se guarda solo en este navegador)";
+    texto.value = "";
+    enviarBtn.disabled = false;
+    if (!API_URL) renderSocial(p);
+  });
+  cont.appendChild(form);
+}
+
+function renderRanking() {
+  const ol = document.getElementById("ranking-lista");
+  ol.replaceChildren();
+  const top = PELIS.map(p => ({ t: p.t, ...votosDe(p.t) }))
+    .filter(x => x.amo > 0 || x.odio > 0)
+    .sort((a, b) => b.amo - a.amo || a.odio - b.odio)
+    .slice(0, 10);
+  if (!top.length) { ol.appendChild(nodo("li", "rk-vacio", "Todavía no hay votos. ¡Sé el primero!")); return; }
+  top.forEach(x => {
+    const li = nodo("li", "rk-item");
+    li.append(nodo("span", "rk-titulo", x.t), nodo("span", "rk-n", "👍 " + x.amo + "   👎 " + x.odio));
+    ol.appendChild(li);
+  });
+}
+
+/* Cada vez que se abre una película, se arma su bloque de votos y críticas */
+const abrirOriginal = abrirAmpliada;
+abrirAmpliada = function (p, disparador) { abrirOriginal(p, disparador); renderSocial(p); };
+
+leerDatos().then(d => {
+  cache = Object.assign({ votos: {}, criticas: [] }, d);
+  renderRanking();
+});
+</script>
+</body>
+</html>
