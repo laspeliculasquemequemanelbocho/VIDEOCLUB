@@ -278,6 +278,13 @@ dialog::backdrop { background: rgba(0,0,0,.82); }
 .dlg-cuerpo { padding: 16px; overflow: auto; max-height: 60vh; }
 .dlg-cuerpo p { margin: 0 0 10px; text-wrap: pretty; }
 .dlg-pie { padding: 0 16px 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.dlg-mismo { margin: 18px 0 6px; }
+.dlg-mismo h3 { font-family: "Oswald", sans-serif; text-transform: uppercase; letter-spacing: .1em; font-size: 15px; color: var(--mute); margin: 0 0 10px; font-weight: 600; }
+.dlg-mismo-lista { display: flex; flex-wrap: wrap; gap: 12px; }
+.dlg-mismo-item { width: 96px; background: none; border: 0; padding: 0; color: var(--bone); cursor: pointer; font-family: "Oswald", sans-serif; font-size: 12px; text-align: left; letter-spacing: .03em; }
+.dlg-mismo-item img { display: block; width: 96px; aspect-ratio: 2 / 3; object-fit: cover; border: 2px solid var(--blood); box-shadow: 3px 3px 0 #000; margin-bottom: 4px; }
+.dlg-mismo-item:hover img, .dlg-mismo-item:focus-visible img { border-color: var(--blood-hi); }
+.dlg-mismo-item:focus-visible { outline: 3px solid var(--rot); outline-offset: 2px; }
 .dlg-firma { margin-left: auto; font-family: "Oswald", sans-serif; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--mute); }
 .dlg-link-fuente { font-family: "Oswald", sans-serif; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); text-decoration: none; border-bottom: 1px solid var(--mute); padding-bottom: 2px; }
 .dlg-link-fuente:hover { color: var(--bone); border-color: var(--bone); }
@@ -846,6 +853,7 @@ function abrirAmpliada(p, disparador) {
     e.textContent = parrafo;
     cuerpo.appendChild(e);
   });
+  renderMismoDirector(p, cuerpo);
 
   const pie = $("dlg-pie");
   pie.replaceChildren();
@@ -882,6 +890,39 @@ function abrirAmpliada(p, disparador) {
     pie.replaceChildren();
     disparador && disparador.focus();
   };
+}
+
+/* Otras películas del mismo director o directora, con su portada; al tocar una se abre esa ficha */
+function renderMismoDirector(p, cuerpo) {
+  const otras = PELIS.filter((x) => x.d === p.d && x.t !== p.t);
+  if (!otras.length) return;
+  const bloque = document.createElement("div");
+  bloque.className = "dlg-mismo";
+  const titulo = document.createElement("h3");
+  titulo.textContent = "Del mismo director: " + p.d;
+  bloque.appendChild(titulo);
+  const lista = document.createElement("div");
+  lista.className = "dlg-mismo-lista";
+  otras.forEach((o) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "dlg-mismo-item";
+    const img = document.createElement("img");
+    img.src = o.p;
+    img.alt = "Portada de " + o.t;
+    img.loading = "lazy";
+    const s = document.createElement("span");
+    s.textContent = o.t + " (" + o.a + ")";
+    b.append(img, s);
+    /* La ficha se reemplaza en el mismo cuadro, sin cerrarlo */
+    b.addEventListener("click", () => {
+      abrirAmpliada(o, b);
+      $("ampliada").scrollTop = 0;
+    });
+    lista.appendChild(b);
+  });
+  bloque.appendChild(lista);
+  cuerpo.appendChild(bloque);
 }
 
 function render() {
